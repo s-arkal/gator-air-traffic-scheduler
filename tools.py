@@ -4,19 +4,18 @@ from models import FlightRecord, Runway
 
 class RunwayPool:
     """
-    Manages the 'Runway Pool' using a MinPriorityQueue.
-    This class wraps the heap to provide project-specific methods.
+    Creates and manages the RunwayPool using a MinPriorityQueue.
     """
 
     def __init__(self):
-        # The pool's "engine" is the min-heap
+        # Runs off of a MinPriorityQueue
         self.heap = MinPriorityQueue()
         self.runway_count = 0
 
     def initialize(self, runway_count: int, output_file):
         """
-        Fills the heap with the initial set of runways,
-        [cite_start]all free at time 0. [cite: 154-155]
+        Initializes the RunwayPool with the given number of runways.
+        All runways are free at time 0.
         """
         if runway_count <= 0:
             output_file.write(
@@ -25,11 +24,8 @@ class RunwayPool:
             return
 
         for i in range(1, runway_count + 1):
-            # Create a new runway object
+            # New runway object
             new_runway = Runway(runway_id=i, next_free_time=0)
-
-            # The runway object itself is the 'key' (for comparison)
-            # The 'payload' is its unique ID
             self.heap.push(key=new_runway, payload=new_runway.runway_id)
 
         self.runway_count = runway_count
@@ -37,26 +33,23 @@ class RunwayPool:
 
     def pop_best_runway(self) -> Runway:
         """
-        Gets the next available runway (the one at the top
-        of the min-heap) and removes it.
+        Removes and returns the next best runway in terms of availability.
         """
         if self.heap.is_empty():
             return None
 
         key, payload = self.heap.pop()
-        return key  # The key is the Runway object
+        return key
 
     def push_runway(self, runway: Runway):
         """
-        Pushes a runway (presumably with an updated next_free_time)
-        back into the heap.
+        Pushes a runway with updations back into the heap.
         """
         self.heap.push(key=runway, payload=runway.runway_id)
 
     def add_new_runways(self, count: int, current_time: int, output_file):
         """
-        Adds 'count' new runways to the pool, all available
-        [cite_start]at 'current_time'. [cite: 287-288]
+        Adds N new runways to the pool available at current time.
         """
         if count <= 0:
             output_file.write(
@@ -64,12 +57,12 @@ class RunwayPool:
             )
             return
 
-        # Create 'count' new runways with consecutive IDs
+        # Create new IDs for the new runways
         start_id = self.runway_count + 1
         end_id = self.runway_count + count
 
         for i in range(start_id, end_id + 1):
-            # New runways are available at 'current_time'
+            # Newly added runways are at current time
             new_runway = Runway(runway_id=i, next_free_time=current_time)
             self.heap.push(key=new_runway, payload=new_runway.runway_id)
 
@@ -80,15 +73,13 @@ class RunwayPool:
 
 class PendingFlights:
     """
-    Manages the 'Pending Flights Queue' using a MaxPairingHeap.
-    [cite_start]This class also manages the 'Handles' hash table [cite: 120-123]
-    for all pending flights.
+    Manages the PendingFlights queue using a MaxPairingHeap.
     """
 
     def __init__(self):
         self.heap = MaxPairingHeap()
-        # [cite_start]This is the 'Handles' hash table [cite: 121]
-        self.handles = {}  # Maps: {flight_id -> PairingNode object}
+        # Handles for PendingFlights
+        self.handles = {}
 
     def is_empty(self) -> bool:
         return self.heap.is_empty()
@@ -96,29 +87,26 @@ class PendingFlights:
     def submit_flight(self, flight: FlightRecord) -> None:
         """
         Adds a new flight to the queue.
-        The payload of the heap node *is* the FlightRecord object.
         """
-        # [cite_start]Create the key as defined in the project [cite: 81-83]
+        # Create key
         key = (flight.priority, -flight.submit_time, -flight.flight_id)
 
-        # Add to the heap and get the node "handle"
+        # Add it to the heap and get the node back
         node_handle = self.heap.push(key, flight)
 
-        # Store the handle in our hash table for O(1) lookup
+        # Store as handle for easy lookup
         self.handles[flight.flight_id] = node_handle
 
     def pop_next_flight(self) -> FlightRecord:
         """
-        Pops and returns the highest-priority flight (FlightRecord object)
-        from the queue.
+        Removes and returns the highest-priority flight.
         """
         if self.is_empty():
             return None
 
-        # The payload is the FlightRecord object
         flight_record = self.heap.pop()
 
-        # Remove its handle from our map
+        # Remove handle from the dictionary
         if flight_record.flight_id in self.handles:
             del self.handles[flight_record.flight_id]
 
@@ -126,7 +114,7 @@ class PendingFlights:
 
     def erase(self, flight_id: int) -> None:
         """
-        Removes a flight from the pending queue given its ID.
+        Removes a flight by its ID.
         """
         if flight_id not in self.handles:
             return
@@ -137,7 +125,7 @@ class PendingFlights:
 
     def increase_priority(self, flight_id: int, new_key: tuple) -> None:
         """
-        Updates a node's key to a new, *larger* value.
+        Updates priority of a flight.
         """
         if flight_id not in self.handles:
             return
@@ -147,6 +135,6 @@ class PendingFlights:
 
     def get_handle(self, flight_id: int) -> PairingNode:
         """
-        Returns the node handle for a given flight_id.
+        Returns the handle for a given flight by ID.
         """
         return self.handles.get(flight_id)

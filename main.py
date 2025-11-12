@@ -8,11 +8,6 @@ def main():
     Main function to run the scheduler.
     """
 
-    # Warning for incorrect usage
-    if len(sys.argv) != 2:
-        print("Usage: python3 gatorAirTrafficScheduler.py <input_filename>")
-        return
-
     # Extract input and output filenames
     input_filename = sys.argv[1]
     output_filename = input_filename.replace(".txt", "") + "_output_file.txt"

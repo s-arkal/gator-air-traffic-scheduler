@@ -176,8 +176,11 @@ class Scheduler:
             best_runway.next_free_time = eta
             self.runway_pool.push_runway(best_runway)
 
-            # Add to timetable (Key:
+            # Add to timetable
             self.timetable.push(key=(eta, flight.flight_id), payload=flight.flight_id)
+
+            # Add to Active Flights table
+            self.active_flights[flight.flight_id] = flight
 
             # Check if ETA changed
             if eta != old_eta:
@@ -221,9 +224,6 @@ class Scheduler:
         # Create and add flight record
         flight = FlightRecord(flight_id, airline_id, submit_time, priority, duration)
 
-        # Add to Active Flights table
-        self.active_flights[flight_id] = flight
-
         # Add to Pending Flights queue
         self.pending_flights.submit_flight(flight)
 
@@ -232,34 +232,37 @@ class Scheduler:
             self.airline_index[airline_id] = set()
         self.airline_index[airline_id].add(flight_id)
 
-        # [cite_start]4. Reschedule (post-operation) [cite: 170]
+        # Reschedule
         changed_etas = self._reschedule_unsatisfied()
 
-        # [cite_start]5. Print new flight's ETA [cite: 171, 177]
+        # Print new flight's ETA
         self._write(f"Flight {flight_id} scheduled - ETA: {flight.eta}")
 
-        # [cite_start]6. Print Updated ETAs [cite: 173]
+        # Print all updated ETAs
         if flight_id in changed_etas:
             del changed_etas[flight_id]
         self._print_updated_etas(changed_etas)
 
     def op_cancel_flight(self, flight_id, current_time):
-        # [cite_start]1. Advance time [cite: 218]
+        """
+        Cancel a flight.
+        """
+        # Advance time before operation
         self._advance_time_to(current_time)
 
-        # 2. Lookup flight
+        # Lookup flight
         flight = self.active_flights.get(flight_id)
 
         if not flight:
             self._write(f"Flight {flight_id} does not exist")
             return
 
-        # [cite_start]3. Check state [cite: 222]
+        # Check state
         if flight.state == FlightStatus.IN_PROGRESS:
             self._write(f"Cannot cancel. Flight {flight_id} has already departed")
             return
 
-        # [cite_start]4. Else (Pending or Scheduled-not-started): Remove it [cite: 223]
+        # Else (Pending or Scheduled-not-started) remove it
         self._write(f"Flight {flight_id} has been canceled")
 
         # Remove from all structures
@@ -272,12 +275,15 @@ class Scheduler:
 
         del self.active_flights[flight_id]
 
-        # [cite_start]5. Reschedule [cite: 228]
+        # Reschedule
         changed_etas = self._reschedule_unsatisfied()
         self._print_updated_etas(changed_etas)
 
     def op_reprioritize(self, flight_id, current_time, new_priority):
-        # [cite_start]1. Advance time [cite: 241]
+        """
+        Change priority of a flight.
+        """
+        # Advance time
         self._advance_time_to(current_time)
 
         flight = self.active_flights.get(flight_id)
@@ -289,7 +295,7 @@ class Scheduler:
             self._write(f"Cannot reprioritize. Flight {flight_id} has already departed")
             return
 
-        # [cite_start]2. Update priority [cite: 249]
+        # Update priority
         old_priority = flight.priority
         flight.priority = new_priority
 
@@ -298,37 +304,36 @@ class Scheduler:
         if handle:
             new_key = (new_priority, -flight.submit_time, -flight.flight_id)
             if new_key > handle.key:
-                # Priority increased: use increase_key
+                # Priority increase
                 self.pending_flights.increase_priority(flight_id, new_key)
             elif new_key < handle.key:
-                # Priority decreased: must use erase + insert
+                # Priority decrease
                 self.pending_flights.erase(flight_id)
                 self.pending_flights.submit_flight(flight)
-
-        # If it was 'Scheduled', we just changed flight.priority.
-        # The next reschedule will pick up the new priority.
 
         self._write(
             f"Priority of Flight {flight_id} has been updated to {new_priority}"
         )
 
-        # [cite_start]3. Reschedule [cite: 250]
+        # Reschedule
         changed_etas = self._reschedule_unsatisfied()
         self._print_updated_etas(changed_etas)
 
     def op_add_runways(self, count, current_time):
-        # [cite_start]1. Advance time [cite: 284]
+        """Add new runways."""
+        # Advance time
         self._advance_time_to(current_time)
 
-        # 2. Add runways
+        # Add runways
         self.runway_pool.add_new_runways(count, current_time, self.output_file)
 
-        # [cite_start]3. Reschedule [cite: 289]
+        # Reschedule
         changed_etas = self._reschedule_unsatisfied()
         self._print_updated_etas(changed_etas)
 
     def op_ground_hold(self, airline_low, airline_high, current_time):
-        # [cite_start]1. Advance time [cite: 316]
+        """Ground flights within a range of airline indexes."""
+        # Advance time
         self._advance_time_to(current_time)
 
         if airline_high < airline_low:
@@ -340,7 +345,7 @@ class Scheduler:
         )
 
         flights_to_remove = []
-        # Find flights in range by looping through airline_index
+        # Find flights in range by going over airline index
         for airline_id in range(airline_low, airline_high + 1):
             if airline_id in self.airline_index:
                 # Add all flight_ids from this airline's set
@@ -348,7 +353,6 @@ class Scheduler:
 
         # Remove them
         for flight_id in flights_to_remove:
-            # (Same removal logic as CancelFlight)
             if self.timetable.handles.get(flight_id):
                 self.timetable.erase(flight_id)
             if self.pending_flights.get_handle(flight_id):
@@ -360,22 +364,23 @@ class Scheduler:
                     self.airline_index[flight.airline_id].discard(flight_id)
                 del self.active_flights[flight_id]
 
-        # [cite_start]Reschedule [cite: 320]
+        # Reschedule
         changed_etas = self._reschedule_unsatisfied()
         self._print_updated_etas(changed_etas)
 
     def op_print_active(self):
-        # [cite_start]Do not change current_time [cite: 347]
+        """
+        Print active flights.
+        """
         if not self.active_flights:
             self._write("No active flights")
             return
 
-        # [cite_start]Sort by flightID [cite: 348]
+        # Sort by flight ID
         sorted_ids = sorted(self.active_flights.keys())
         for flight_id in sorted_ids:
             flight = self.active_flights[flight_id]
 
-            # [cite_start]Pending flights show -1 for times/runway [cite: 350]
             if flight.state == FlightStatus.PENDING:
                 r, s, e = -1, -1, -1
             else:
@@ -387,10 +392,12 @@ class Scheduler:
             )
 
     def op_print_schedule(self, t1, t2):
-        # [cite_start]Do not change current_time [cite: 371]
+        """
+        Print the schedule of flights within a time range.
+        """
         results = []
         for flight in self.active_flights.values():
-            # [cite_start]Filter: Scheduled-but-not-started, in ETA range [cite: 373-376]
+            # Scheduled in ETA range
             if (
                 flight.state == FlightStatus.SCHEDULED
                 and flight.start_time > self.current_time
@@ -403,14 +410,18 @@ class Scheduler:
             self._write("There are no flights in that time period")
             return
 
-        results.sort()  # Sort by key (ETA, flightID) [cite: 377]
+        results.sort()  # Sort by key (ETA, flightID)
         for _, flight_id in results:
             self._write(f"[{flight_id}]")
 
     def op_tick(self, t: int):
-        # [cite_start]1. Advance time (which does all the work) [cite: 395]
+        """
+        Tick operation to move clock forward.
+        """
+        # Advance time
         self._advance_time_to(t)
 
     def op_quit(self):
+        """Terminate the program."""
         """Handles the Quit() command."""
         self._write("Program Terminated!!")
