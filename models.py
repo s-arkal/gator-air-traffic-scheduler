@@ -1,5 +1,4 @@
 from enum import Enum
-from tkinter.constants import NONE
 
 
 class FlightStatus(Enum):
@@ -16,7 +15,7 @@ class FlightStatus(Enum):
 class Runway:
     """
     Data object representing a single runway.
-    The Runway pool will interact with this model.
+    The Runway pool interacts with this model.
     """
 
     def __init__(self, runway_id: int, next_free_time: int = 0) -> None:
@@ -26,7 +25,7 @@ class Runway:
     def __lt__(self, other: "Runway") -> bool:
         """
         "Dunder/magic" method for Runway objects to provide "less-than" comparison.
-        Compare by next_free_time or runway_id if next_free_time is equal.
+        Compares by next_free_time or runway_id if next_free_time is equal.
         """
 
         if self.next_free_time < other.next_free_time:
@@ -35,14 +34,14 @@ class Runway:
             return self.runway_id < other.runway_id
         return False
 
-    def __repr__(self) -> str:
-        """A helper for debugging"""
-        return f"Runway(id={self.runway_id}, free_at={self.next_free_time})"
+    # def __repr__(self) -> str:
+    #     """A helper for debugging"""
+    #     return f"Runway(id={self.runway_id}, free_at={self.next_free_time})"
 
 
 class FlightRecord:
     """
-    Data object representing a single flight record.
+    Data object representing a single flight record along with flight status and runway assignment.
     """
 
     def __init__(
@@ -60,24 +59,23 @@ class FlightRecord:
         self.priority = priority
         self.duration = duration
 
-        # Information about the flight's status and runway assignment
+        # Information about the flight's status, runway assignment, start time and ETA.
         self.state = FlightStatus.PENDING
         self.runway_id = None
         self.start_time = -1
         self.eta = -1
 
-        def is_unsatisfied(self) -> bool:
-            """
-            Returns True if the flight is unsatisfied, False otherwise.
-            """
-            return (
-                self.state == FlightStatus.PENDING
-                or self.state == FlightStatus.SCHEDULED
-            )
+    def is_unsatisfied(self) -> bool:
+        """
+        Returns True if the flight is unsatisfied, False otherwise.
+        """
+        return (
+            self.state == FlightStatus.PENDING or self.state == FlightStatus.SCHEDULED
+        )
 
-        def __repr__(self) -> str:
-            """A helper for debugging"""
-            return (
-                f"FlightRecord(id={self.flight_id}, p={self.priority}, "
-                f"state={self.state}, eta={self.eta})"
-            )
+    # def __repr__(self) -> str:
+    #     """A helper for debugging"""
+    #     return (
+    #         f"FlightRecord(id={self.flight_id}, p={self.priority}, "
+    #         f"state={self.state}, eta={self.eta})"
+    #     )

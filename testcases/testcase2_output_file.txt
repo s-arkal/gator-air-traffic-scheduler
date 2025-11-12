@@ -1,0 +1,40 @@
+3 Runways are now available
+Flight 501 scheduled - ETA: 4
+Flight 502 scheduled - ETA: 6
+Flight 503 scheduled - ETA: 5
+Flight 510 scheduled - ETA: 7
+Flight 511 scheduled - ETA: 8
+Flight 504 scheduled - ETA: 10
+[510]
+[511]
+[504]
+Priority of Flight 504 has been updated to 10
+Updated ETAs: [504: 8, 510: 8, 511: 9]
+Additional 1 Runways are now available
+Updated ETAs: [504: 5, 510: 7, 511: 8]
+Flight 505 scheduled - ETA: 9
+Flight 506 scheduled - ETA: 10
+Updated ETAs: [505: 10]
+Flights of the airlines in the range [26, 26] have been grounded
+Updated ETAs: [505: 9]
+Flight 505 has been canceled
+Flight 501 has landed at time 4
+Flight 507 scheduled - ETA: 9
+Flight 508 scheduled - ETA: 11
+Updated ETAs: [507: 10]
+Flight 509 not found
+Flight 509 scheduled - ETA: 13
+Flight 503 has landed at time 5
+Flight 504 has landed at time 5
+Flight 502 has landed at time 6
+Additional 1 Runways are now available
+Updated ETAs: [509: 12]
+[flight507, airline27, runway2, start6, ETA10]
+[flight508, airline28, runway4, start5, ETA11]
+[flight509, airline29, runway5, start6, ETA12]
+[flight510, airline23, runway1, start4, ETA7]
+[flight511, airline23, runway3, start5, ETA8]
+Flight 510 has landed at time 7
+Flight 511 has landed at time 8
+There are no flights in that time period
+Program Terminated!!
